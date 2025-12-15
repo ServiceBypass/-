@@ -1,0 +1,1668 @@
+--[[
+    Ayyıldız Lib - Folixbey Tarafından Geliştirilmiştir
+    Orion Lib tabanlı gelişmiş UI kütüphanesi
+    Version: 2.0.0
+    Tarih: 2024
+    Discord: discord.gg/folixbey
+]]
+
+-- Servisler
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local Mouse = LocalPlayer:GetMouse()
+local HttpService = game:GetService("HttpService")
+local TextService = game:GetService("TextService")
+
+-- Ayyıldız Lib Ana Tablosu
+local AyyildizLib = {
+    _Components = {},
+    _ThemeObjects = {},
+    _Connections = {},
+    _Flags = {},
+    _Tabs = {},
+    _Notifications = {},
+    _Draggables = {},
+    
+    Themes = {
+        Default = {
+            Main = Color3.fromRGB(25, 28, 38),
+            Secondary = Color3.fromRGB(32, 36, 48),
+            Third = Color3.fromRGB(40, 44, 58),
+            Stroke = Color3.fromRGB(55, 60, 80),
+            Divider = Color3.fromRGB(45, 50, 68),
+            Text = Color3.fromRGB(240, 245, 255),
+            TextDark = Color3.fromRGB(170, 180, 200),
+            Accent = Color3.fromRGB(0, 170, 255),
+            Success = Color3.fromRGB(0, 200, 100),
+            Error = Color3.fromRGB(255, 80, 80),
+            Warning = Color3.fromRGB(255, 180, 0)
+        },
+        Dark = {
+            Main = Color3.fromRGB(15, 15, 20),
+            Secondary = Color3.fromRGB(22, 22, 28),
+            Third = Color3.fromRGB(30, 30, 38),
+            Stroke = Color3.fromRGB(50, 50, 60),
+            Divider = Color3.fromRGB(40, 40, 50),
+            Text = Color3.fromRGB(230, 235, 245),
+            TextDark = Color3.fromRGB(150, 160, 180),
+            Accent = Color3.fromRGB(0, 200, 120),
+            Success = Color3.fromRGB(0, 220, 120),
+            Error = Color3.fromRGB(255, 100, 100),
+            Warning = Color3.fromRGB(255, 200, 50)
+        },
+        Purple = {
+            Main = Color3.fromRGB(30, 25, 45),
+            Secondary = Color3.fromRGB(40, 35, 60),
+            Third = Color3.fromRGB(50, 45, 75),
+            Stroke = Color3.fromRGB(70, 65, 100),
+            Divider = Color3.fromRGB(60, 55, 90),
+            Text = Color3.fromRGB(240, 235, 255),
+            TextDark = Color3.fromRGB(180, 170, 210),
+            Accent = Color3.fromRGB(180, 80, 255),
+            Success = Color3.fromRGB(120, 220, 180),
+            Error = Color3.fromRGB(255, 100, 150),
+            Warning = Color3.fromRGB(255, 200, 100)
+        },
+        Red = {
+            Main = Color3.fromRGB(35, 20, 20),
+            Secondary = Color3.fromRGB(45, 25, 25),
+            Third = Color3.fromRGB(55, 30, 30),
+            Stroke = Color3.fromRGB(80, 45, 45),
+            Divider = Color3.fromRGB(65, 35, 35),
+            Text = Color3.fromRGB(255, 235, 235),
+            TextDark = Color3.fromRGB(200, 170, 170),
+            Accent = Color3.fromRGB(255, 60, 60),
+            Success = Color3.fromRGB(100, 220, 120),
+            Error = Color3.fromRGB(255, 80, 80),
+            Warning = Color3.fromRGB(255, 180, 60)
+        }
+    },
+    
+    SelectedTheme = "Default",
+    ConfigFolder = "AyyildizLib_Configs",
+    SaveConfig = false,
+    Version = "2.0.0",
+    Author = "Folixbey",
+    LibraryLoaded = false,
+    
+    Settings = {
+        Watermark = true,
+        Notifications = true,
+        AntiAFK = true,
+        AutoSave = true,
+        SmoothDragging = true,
+        RippleEffect = true
+    }
+}
+
+-- Feather Icons
+local Icons = {}
+pcall(function()
+    Icons = HttpService:JSONDecode(game:HttpGetAsync("https://raw.githubusercontent.com/evoincorp/lucideblox/master/src/modules/util/icons.json")).icons
+end)
+
+local function GetIcon(IconName)
+    return Icons[IconName] or IconName
+end
+
+-- Ana UI Container
+local AyyildizUI = Instance.new("ScreenGui")
+AyyildizUI.Name = "AyyildizLib_" .. HttpService:GenerateGUID(false):sub(1, 8)
+AyyildizUI.ResetOnSpawn = false
+AyyildizUI.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+AyyildizUI.DisplayOrder = 999
+
+-- GUI Koruma
+if syn and syn.protect_gui then
+    syn.protect_gui(AyyildizUI)
+    AyyildizUI.Parent = game:GetService("CoreGui")
+elseif gethui then
+    AyyildizUI.Parent = gethui()
+elseif game:GetService("CoreGui"):FindFirstChild("RobloxGui") then
+    AyyildizUI.Parent = game:GetService("CoreGui")
+else
+    AyyildizUI.Parent = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
+end
+
+-- Eski UI'leri temizle
+task.spawn(function()
+    for _, gui in pairs(game:GetService("CoreGui"):GetChildren()) do
+        if gui.Name:find("AyyildizLib") and gui ~= AyyildizUI then
+            gui:Destroy()
+        end
+    end
+end)
+
+-- Bildirim Container
+local NotificationContainer = Instance.new("Frame")
+NotificationContainer.Name = "NotificationContainer"
+NotificationContainer.Size = UDim2.new(0, 350, 1, -20)
+NotificationContainer.Position = UDim2.new(1, -20, 0, 20)
+NotificationContainer.AnchorPoint = Vector2.new(1, 0)
+NotificationContainer.BackgroundTransparency = 1
+NotificationContainer.Parent = AyyildizUI
+
+local UIListLayout = Instance.new("UIListLayout")
+UIListLayout.Padding = UDim.new(0, 10)
+UIListLayout.HorizontalAlignment = Enum.HorizontalAlignment.Right
+UIListLayout.VerticalAlignment = Enum.VerticalAlignment.Top
+UIListLayout.SortOrder = Enum.SortOrder.LayoutOrder
+UIListLayout.Parent = NotificationContainer
+
+-- Watermark
+local Watermark = Instance.new("Frame")
+Watermark.Name = "Watermark"
+Watermark.Size = UDim2.new(0, 200, 0, 40)
+Watermark.Position = UDim2.new(0, 20, 0, 20)
+Watermark.BackgroundColor3 = AyyildizLib.Themes.Default.Main
+Watermark.BackgroundTransparency = 0.3
+Watermark.Parent = AyyildizUI
+
+local WatermarkCorner = Instance.new("UICorner")
+WatermarkCorner.CornerRadius = UDim.new(0, 8)
+WatermarkCorner.Parent = Watermark
+
+local WatermarkStroke = Instance.new("UIStroke")
+WatermarkStroke.Color = AyyildizLib.Themes.Default.Stroke
+WatermarkStroke.Thickness = 1
+WatermarkStroke.Parent = Watermark
+
+local WatermarkLabel = Instance.new("TextLabel")
+WatermarkLabel.Size = UDim2.new(1, -20, 1, 0)
+WatermarkLabel.Position = UDim2.new(0, 10, 0, 0)
+WatermarkLabel.Text = "Ayyıldız Lib v2.0.0"
+WatermarkLabel.TextColor3 = AyyildizLib.Themes.Default.Text
+WatermarkLabel.TextSize = 14
+WatermarkLabel.Font = Enum.Font.GothamBold
+WatermarkLabel.BackgroundTransparency = 1
+WatermarkLabel.TextXAlignment = Enum.TextXAlignment.Left
+WatermarkLabel.Parent = Watermark
+
+local WatermarkFPS = Instance.new("TextLabel")
+WatermarkFPS.Size = UDim2.new(0, 40, 1, 0)
+WatermarkFPS.Position = UDim2.new(1, -50, 0, 0)
+WatermarkFPS.Text = "60 FPS"
+WatermarkFPS.TextColor3 = AyyildizLib.Themes.Default.Accent
+WatermarkFPS.TextSize = 12
+WatermarkFPS.Font = Enum.Font.GothamSemibold
+WatermarkFPS.BackgroundTransparency = 1
+WatermarkFPS.TextXAlignment = Enum.TextXAlignment.Right
+WatermarkFPS.Parent = Watermark
+
+-- FPS Counter
+local FPS = 0
+local LastTime = tick()
+local FrameCount = 0
+RunService.RenderStepped:Connect(function()
+    FrameCount = FrameCount + 1
+    local CurrentTime = tick()
+    if CurrentTime - LastTime >= 1 then
+        FPS = FrameCount
+        FrameCount = 0
+        LastTime = CurrentTime
+        WatermarkFPS.Text = FPS .. " FPS"
+    end
+end)
+
+-- Yardımcı Fonksiyonlar
+local function Tween(Object, Properties, Duration, Style, Direction)
+    local TweenInfo = TweenInfo.new(Duration or 0.3, Style or Enum.EasingStyle.Quint, Direction or Enum.EasingDirection.Out)
+    local TweenObject = TweenService:Create(Object, TweenInfo, Properties)
+    TweenObject:Play()
+    return TweenObject
+end
+
+local function Create(ClassName, Properties)
+    local Object = Instance.new(ClassName)
+    for Property, Value in pairs(Properties or {}) do
+        Object[Property] = Value
+    end
+    return Object
+end
+
+local function AddCorner(Object, Radius)
+    local Corner = Create("UICorner", {
+        CornerRadius = UDim.new(0, Radius or 8)
+    })
+    Corner.Parent = Object
+    return Corner
+end
+
+local function AddStroke(Object, Color, Thickness)
+    local Stroke = Create("UIStroke", {
+        Color = Color or AyyildizLib.Themes[AyyildizLib.SelectedTheme].Stroke,
+        Thickness = Thickness or 1
+    })
+    Stroke.Parent = Object
+    return Stroke
+end
+
+local function AddPadding(Object, Padding)
+    local PaddingObj = Create("UIPadding", {
+        PaddingLeft = UDim.new(0, Padding or 10),
+        PaddingRight = UDim.new(0, Padding or 10),
+        PaddingTop = UDim.new(0, Padding or 5),
+        PaddingBottom = UDim.new(0, Padding or 5)
+    })
+    PaddingObj.Parent = Object
+    return PaddingObj
+end
+
+local function CreateLabel(Text, Size, Position, Options)
+    Options = Options or {}
+    local Label = Create("TextLabel", {
+        Text = Text,
+        Size = Size or UDim2.new(1, 0, 0, 20),
+        Position = Position or UDim2.new(0, 0, 0, 0),
+        BackgroundTransparency = 1,
+        TextColor3 = Options.TextColor or AyyildizLib.Themes[AyyildizLib.SelectedTheme].Text,
+        TextSize = Options.TextSize or 14,
+        Font = Options.Font or Enum.Font.Gotham,
+        TextXAlignment = Options.XAlignment or Enum.TextXAlignment.Left,
+        TextYAlignment = Options.YAlignment or Enum.TextYAlignment.Center,
+        TextWrapped = Options.Wrapped or false,
+        RichText = Options.RichText or false
+    })
+    return Label
+end
+
+local function CreateButton(Text, Size, Position, Callback)
+    local Button = Create("TextButton", {
+        Text = Text,
+        Size = Size or UDim2.new(0, 100, 0, 30),
+        Position = Position or UDim2.new(0, 0, 0, 0),
+        BackgroundColor3 = AyyildizLib.Themes[AyyildizLib.SelectedTheme].Secondary,
+        TextColor3 = AyyildizLib.Themes[AyyildizLib.SelectedTheme].Text,
+        TextSize = 14,
+        Font = Enum.Font.GothamSemibold,
+        AutoButtonColor = false
+    })
+    
+    AddCorner(Button, 6)
+    AddStroke(Button)
+    
+    Button.MouseEnter:Connect(function()
+        Tween(Button, {BackgroundColor3 = AyyildizLib.Themes[AyyildizLib.SelectedTheme].Third})
+    end)
+    
+    Button.MouseLeave:Connect(function()
+        Tween(Button, {BackgroundColor3 = AyyildizLib.Themes[AyyildizLib.SelectedTheme].Secondary})
+    end)
+    
+    Button.MouseButton1Down:Connect(function()
+        Tween(Button, {BackgroundColor3 = AyyildizLib.Themes[AyyildizLib.SelectedTheme].Stroke})
+    end)
+    
+    Button.MouseButton1Up:Connect(function()
+        Tween(Button, {BackgroundColor3 = AyyildizLib.Themes[AyyildizLib.SelectedTheme].Third})
+        if Callback then
+            Callback()
+        end
+    end)
+    
+    return Button
+end
+
+-- Sürükleme Sistemi
+function AyyildizLib:MakeDraggable(Frame, DragHandle)
+    local Dragging, DragInput, MousePos, FramePos
+    
+    DragHandle = DragHandle or Frame
+    
+    local function Update(Input)
+        local Delta = Input.Position - MousePos
+        Frame.Position = UDim2.new(
+            FramePos.X.Scale, 
+            FramePos.X.Offset + Delta.X,
+            FramePos.Y.Scale, 
+            FramePos.Y.Offset + Delta.Y
+        )
+    end
+    
+    DragHandle.InputBegan:Connect(function(Input)
+        if Input.UserInputType == Enum.UserInputType.MouseButton1 then
+            Dragging = true
+            MousePos = Input.Position
+            FramePos = Frame.Position
+            
+            Input.Changed:Connect(function()
+                if Input.UserInputState == Enum.UserInputState.End then
+                    Dragging = false
+                end
+            end)
+        end
+    end)
+    
+    DragHandle.InputChanged:Connect(function(Input)
+        if Input.UserInputType == Enum.UserInputType.MouseMovement then
+            DragInput = Input
+        end
+    end)
+    
+    UserInputService.InputChanged:Connect(function(Input)
+        if Input == DragInput and Dragging then
+            if AyyildizLib.Settings.SmoothDragging then
+                Tween(Frame, {
+                    Position = UDim2.new(
+                        FramePos.X.Scale, 
+                        FramePos.X.Offset + (Input.Position - MousePos).X,
+                        FramePos.Y.Scale, 
+                        FramePos.Y.Offset + (Input.Position - MousePos).Y
+                    )
+                }, 0.1)
+            else
+                Update(Input)
+            end
+        end
+    end)
+end
+
+-- Bağlantı Yönetimi
+function AyyildizLib:AddConnection(Signal, Callback)
+    local Connection = Signal:Connect(Callback)
+    table.insert(self._Connections, Connection)
+    return Connection
+end
+
+-- Tema Yönetimi
+function AyyildizLib:SetTheme(ThemeName)
+    if self.Themes[ThemeName] then
+        self.SelectedTheme = ThemeName
+        -- Tüm tema objelerini güncelle
+        for _, Objects in pairs(self._ThemeObjects) do
+            for _, Object in pairs(Objects) do
+                if Object:IsA("Frame") or Object:IsA("TextButton") then
+                    Object.BackgroundColor3 = self.Themes[ThemeName][Object:GetAttribute("ThemeType") or "Secondary"]
+                elseif Object:IsA("TextLabel") or Object:IsA("TextBox") then
+                    Object.TextColor3 = self.Themes[ThemeName][Object:GetAttribute("ThemeType") or "Text"]
+                elseif Object:IsA("UIStroke") then
+                    Object.Color = self.Themes[ThemeName][Object:GetAttribute("ThemeType") or "Stroke"]
+                elseif Object:IsA("ImageLabel") or Object:IsA("ImageButton") then
+                    Object.ImageColor3 = self.Themes[ThemeName][Object:GetAttribute("ThemeType") or "Text"]
+                end
+            end
+        end
+    end
+end
+
+-- Bildirim Sistemi
+function AyyildizLib:Notify(NotificationConfig)
+    if not self.Settings.Notifications then return end
+    
+    NotificationConfig = NotificationConfig or {}
+    local Title = NotificationConfig.Title or "Bildirim"
+    local Message = NotificationConfig.Message or "Mesaj"
+    local Duration = NotificationConfig.Duration or 5
+    local Type = NotificationConfig.Type or "Info"
+    
+    local Colors = {
+        Info = self.Themes[self.SelectedTheme].Accent,
+        Success = self.Themes[self.SelectedTheme].Success,
+        Warning = self.Themes[self.SelectedTheme].Warning,
+        Error = self.Themes[self.SelectedTheme].Error
+    }
+    
+    local Icons = {
+        Info = "⚡",
+        Success = "✓",
+        Warning = "⚠",
+        Error = "✗"
+    }
+    
+    -- Bildirim çerçevesi
+    local Notification = Create("Frame", {
+        Size = UDim2.new(0, 320, 0, 0),
+        BackgroundColor3 = self.Themes[self.SelectedTheme].Main,
+        ClipsDescendants = true,
+        Parent = NotificationContainer
+    })
+    
+    AddCorner(Notification, 10)
+    AddStroke(Notification)
+    
+    local Content = Create("Frame", {
+        Size = UDim2.new(1, 0, 1, 0),
+        BackgroundTransparency = 1,
+        Parent = Notification
+    })
+    
+    AddPadding(Content, 15)
+    
+    local TitleLabel = CreateLabel(Title, UDim2.new(1, -40, 0, 20), UDim2.new(0, 0, 0, 0), {
+        TextSize = 15,
+        Font = Enum.Font.GothamBold,
+        TextColor = self.Themes[self.SelectedTheme].Text
+    })
+    TitleLabel.Parent = Content
+    
+    local IconLabel = CreateLabel(Icons[Type], UDim2.new(0, 30, 0, 20), UDim2.new(1, -30, 0, 0), {
+        TextSize = 16,
+        Font = Enum.Font.GothamBold,
+        TextColor = Colors[Type],
+        XAlignment = Enum.TextXAlignment.Right
+    })
+    IconLabel.Parent = Content
+    
+    local MessageLabel = CreateLabel(Message, UDim2.new(1, 0, 0, 0), UDim2.new(0, 0, 0, 25), {
+        TextSize = 13,
+        Font = Enum.Font.Gotham,
+        TextColor = self.Themes[self.SelectedTheme].TextDark,
+        Wrapped = true
+    })
+    MessageLabel.Parent = Content
+    
+    -- Mesaj boyutunu ayarla
+    local TextSize = TextService:GetTextSize(Message, 13, Enum.Font.Gotham, Vector2.new(290, math.huge))
+    MessageLabel.Size = UDim2.new(1, 0, 0, TextSize.Y)
+    Notification.Size = UDim2.new(0, 320, 0, TextSize.Y + 60)
+    
+    -- Animasyon
+    Notification.Position = UDim2.new(1, 10, 0, 0)
+    Tween(Notification, {Position = UDim2.new(1, -330, 0, 0)}, 0.5)
+    
+    -- Otomatik kapatma
+    task.delay(Duration, function()
+        Tween(Notification, {
+            Position = UDim2.new(1, 10, 0, Notification.Position.Y.Offset),
+            BackgroundTransparency = 1
+        }, 0.5)
+        task.wait(0.5)
+        Notification:Destroy()
+    end)
+    
+    -- Manuel kapatma
+    Notification.InputBegan:Connect(function(Input)
+        if Input.UserInputType == Enum.UserInputType.MouseButton1 then
+            Tween(Notification, {
+                Position = UDim2.new(1, 10, 0, Notification.Position.Y.Offset),
+                BackgroundTransparency = 1
+            }, 0.3)
+            task.wait(0.3)
+            Notification:Destroy()
+        end
+    end)
+    
+    table.insert(self._Notifications, Notification)
+    return Notification
+end
+
+-- Pencere Oluşturma
+function AyyildizLib:CreateWindow(WindowConfig)
+    WindowConfig = WindowConfig or {}
+    local WindowName = WindowConfig.Name or "Ayyıldız Lib"
+    local ConfigFolder = WindowConfig.ConfigFolder or "AyyildizLib_Configs"
+    local SaveConfig = WindowConfig.SaveConfig or false
+    local IntroEnabled = WindowConfig.IntroEnabled or true
+    local IntroText = WindowConfig.IntroText or "Ayyıldız Lib v2.0.0"
+    local Icon = WindowConfig.Icon or "rbxassetid://4483345998"
+    
+    self.ConfigFolder = ConfigFolder
+    self.SaveConfig = SaveConfig
+    
+    -- Config klasörü oluştur
+    if SaveConfig and not isfolder(ConfigFolder) then
+        makefolder(ConfigFolder)
+    end
+    
+    -- Ana pencere
+    local MainWindow = Create("Frame", {
+        Size = UDim2.new(0, 600, 0, 400),
+        Position = UDim2.new(0.5, -300, 0.5, -200),
+        BackgroundColor3 = self.Themes[self.SelectedTheme].Main,
+        Parent = AyyildizUI,
+        Name = WindowName
+    })
+    
+    AddCorner(MainWindow, 12)
+    AddStroke(MainWindow)
+    
+    -- Başlık çubuğu
+    local TopBar = Create("Frame", {
+        Size = UDim2.new(1, 0, 0, 40),
+        BackgroundColor3 = self.Themes[self.SelectedTheme].Secondary,
+        Parent = MainWindow
+    })
+    
+    AddCorner(TopBar, 12, 12, 0, 0)
+    
+    local TopBarStroke = Create("Frame", {
+        Size = UDim2.new(1, 0, 0, 1),
+        Position = UDim2.new(0, 0, 1, -1),
+        BackgroundColor3 = self.Themes[self.SelectedTheme].Stroke,
+        Parent = TopBar
+    })
+    
+    local TitleLabel = CreateLabel(WindowName, UDim2.new(1, -100, 1, 0), UDim2.new(0, 15, 0, 0), {
+        TextSize = 16,
+        Font = Enum.Font.GothamBold,
+        TextColor = self.Themes[self.SelectedTheme].Text
+    })
+    TitleLabel.Parent = TopBar
+    
+    -- Kontrol butonları
+    local ControlButtons = Create("Frame", {
+        Size = UDim2.new(0, 80, 1, 0),
+        Position = UDim2.new(1, -85, 0, 0),
+        BackgroundTransparency = 1,
+        Parent = TopBar
+    })
+    
+    local MinimizeButton = Create("TextButton", {
+        Size = UDim2.new(0, 30, 0, 30),
+        Position = UDim2.new(0, 5, 0.5, -15),
+        BackgroundTransparency = 1,
+        Text = "_",
+        TextColor3 = self.Themes[self.SelectedTheme].Text,
+        TextSize = 20,
+        Font = Enum.Font.GothamBold
+    })
+    MinimizeButton.Parent = ControlButtons
+    
+    local CloseButton = Create("TextButton", {
+        Size = UDim2.new(0, 30, 0, 30),
+        Position = UDim2.new(1, -35, 0.5, -15),
+        BackgroundTransparency = 1,
+        Text = "×",
+        TextColor3 = self.Themes[self.SelectedTheme].Error,
+        TextSize = 24,
+        Font = Enum.Font.GothamBold
+    })
+    CloseButton.Parent = ControlButtons
+    
+    -- Tab container
+    local TabContainer = Create("Frame", {
+        Size = UDim2.new(0, 150, 1, -40),
+        Position = UDim2.new(0, 0, 0, 40),
+        BackgroundColor3 = self.Themes[self.SelectedTheme].Secondary,
+        Parent = MainWindow
+    })
+    
+    local TabList = Create("ScrollingFrame", {
+        Size = UDim2.new(1, 0, 1, -50),
+        Position = UDim2.new(0, 0, 0, 0),
+        BackgroundTransparency = 1,
+        ScrollBarThickness = 4,
+        ScrollBarImageColor3 = self.Themes[self.SelectedTheme].Divider,
+        CanvasSize = UDim2.new(0, 0, 0, 0),
+        Parent = TabContainer
+    })
+    
+    local TabListLayout = Create("UIListLayout", {
+        Padding = UDim.new(0, 5),
+        SortOrder = Enum.SortOrder.LayoutOrder
+    })
+    TabListLayout.Parent = TabList
+    
+    -- Tab content container
+    local ContentContainer = Create("Frame", {
+        Size = UDim2.new(1, -150, 1, -40),
+        Position = UDim2.new(0, 150, 0, 40),
+        BackgroundTransparency = 1,
+        ClipsDescendants = true,
+        Parent = MainWindow
+    })
+    
+    -- Footer
+    local Footer = Create("Frame", {
+        Size = UDim2.new(1, 0, 0, 50),
+        Position = UDim2.new(0, 0, 1, -50),
+        BackgroundColor3 = self.Themes[self.SelectedTheme].Secondary,
+        Parent = MainWindow
+    })
+    
+    AddCorner(Footer, 0, 0, 12, 12)
+    
+    local FooterStroke = Create("Frame", {
+        Size = UDim2.new(1, 0, 0, 1),
+        BackgroundColor3 = self.Themes[self.SelectedTheme].Stroke,
+        Parent = Footer
+    })
+    
+    local UserInfo = Create("Frame", {
+        Size = UDim2.new(1, -20, 1, -10),
+        Position = UDim2.new(0, 10, 0, 5),
+        BackgroundTransparency = 1,
+        Parent = Footer
+    })
+    
+    local Avatar = Create("ImageLabel", {
+        Size = UDim2.new(0, 32, 0, 32),
+        Position = UDim2.new(0, 0, 0.5, -16),
+        BackgroundColor3 = self.Themes[self.SelectedTheme].Third,
+        Image = "rbxasset://textures/ui/GuiImagePlaceholder.png",
+        Parent = UserInfo
+    })
+    
+    AddCorner(Avatar, 16)
+    AddStroke(Avatar)
+    
+    -- Avatar yükleme
+    pcall(function()
+        local ThumbnailType = Enum.ThumbnailType.HeadShot
+        local ThumbnailSize = Enum.ThumbnailSize.Size100x100
+        local Content, IsReady = Players:GetUserThumbnailAsync(LocalPlayer.UserId, ThumbnailType, ThumbnailSize)
+        if IsReady then
+            Avatar.Image = Content
+        end
+    end)
+    
+    local UsernameLabel = CreateLabel(LocalPlayer.Name, UDim2.new(1, -40, 0, 16), UDim2.new(0, 40, 0, 5), {
+        TextSize = 14,
+        Font = Enum.Font.GothamBold,
+        TextColor = self.Themes[self.SelectedTheme].Text
+    })
+    UsernameLabel.Parent = UserInfo
+    
+    local UserIdLabel = CreateLabel("ID: " .. LocalPlayer.UserId, UDim2.new(1, -40, 0, 14), UDim2.new(0, 40, 1, -19), {
+        TextSize = 12,
+        Font = Enum.Font.Gotham,
+        TextColor = self.Themes[self.SelectedTheme].TextDark
+    })
+    UserIdLabel.Parent = UserInfo
+    
+    -- Sürükleme
+    self:MakeDraggable(MainWindow, TopBar)
+    
+    -- Buton event'leri
+    local Minimized = false
+    MinimizeButton.MouseButton1Click:Connect(function()
+        Minimized = not Minimized
+        if Minimized then
+            Tween(MainWindow, {Size = UDim2.new(0, 600, 0, 40)}, 0.3)
+            MinimizeButton.Text = "+"
+        else
+            Tween(MainWindow, {Size = UDim2.new(0, 600, 0, 400)}, 0.3)
+            MinimizeButton.Text = "_"
+        end
+    end)
+    
+    CloseButton.MouseButton1Click:Connect(function()
+        Tween(MainWindow, {Size = UDim2.new(0, 600, 0, 0)}, 0.3)
+        Tween(MainWindow, {BackgroundTransparency = 1}, 0.3)
+        task.wait(0.3)
+        MainWindow.Visible = false
+    end)
+    
+    -- Tab list boyutu
+    TabListLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+        TabList.CanvasSize = UDim2.new(0, 0, 0, TabListLayout.AbsoluteContentSize.Y)
+    end)
+    
+    -- Hoşgeldin mesajı
+    if IntroEnabled then
+        task.spawn(function()
+            self:Notify({
+                Title = "Hoşgeldin",
+                Message = IntroText,
+                Type = "Info",
+                Duration = 3
+            })
+        end)
+    end
+    
+    -- Tab fonksiyonları
+    local WindowFunctions = {}
+    local Tabs = {}
+    
+    function WindowFunctions:CreateTab(TabConfig)
+        TabConfig = TabConfig or {}
+        local TabName = TabConfig.Name or "Tab"
+        local TabIcon = TabConfig.Icon or "⚡"
+        
+        -- Tab butonu
+        local TabButton = Create("TextButton", {
+            Size = UDim2.new(1, -10, 0, 35),
+            BackgroundColor3 = self.Themes[self.SelectedTheme].Third,
+            Text = "",
+            AutoButtonColor = false,
+            Parent = TabList,
+            LayoutOrder = #Tabs + 1
+        })
+        
+        AddCorner(TabButton, 8)
+        AddStroke(TabButton)
+        
+        local TabContent = Create("ScrollingFrame", {
+            Size = UDim2.new(1, 0, 1, 0),
+            BackgroundTransparency = 1,
+            ScrollBarThickness = 4,
+            ScrollBarImageColor3 = self.Themes[self.SelectedTheme].Divider,
+            CanvasSize = UDim2.new(0, 0, 0, 0),
+            Visible = false,
+            Parent = ContentContainer
+        })
+        
+        local TabContentLayout = Create("UIListLayout", {
+            Padding = UDim.new(0, 10),
+            SortOrder = Enum.SortOrder.LayoutOrder
+        })
+        TabContentLayout.Parent = TabContent
+        
+        local TabContentPadding = Create("UIPadding", {
+            PaddingLeft = UDim.new(0, 15),
+            PaddingRight = UDim.new(0, 15),
+            PaddingTop = UDim.new(0, 15),
+            PaddingBottom = UDim.new(0, 15)
+        })
+        TabContentPadding.Parent = TabContent
+        
+        -- Tab içeriği
+        TabContentLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+            TabContent.CanvasSize = UDim2.new(0, 0, 0, TabContentLayout.AbsoluteContentSize.Y)
+        end)
+        
+        -- Tab butonu içeriği
+        local TabButtonContent = Create("Frame", {
+            Size = UDim2.new(1, 0, 1, 0),
+            BackgroundTransparency = 1,
+            Parent = TabButton
+        })
+        
+        AddPadding(TabButtonContent, 10)
+        
+        local IconLabel = CreateLabel(TabIcon, UDim2.new(0, 20, 0, 20), UDim2.new(0, 0, 0.5, -10), {
+            TextSize = 14,
+            Font = Enum.Font.GothamBold,
+            TextColor = self.Themes[self.SelectedTheme].TextDark,
+            XAlignment = Enum.TextXAlignment.Center
+        })
+        IconLabel.Parent = TabButtonContent
+        
+        local NameLabel = CreateLabel(TabName, UDim2.new(1, -30, 1, 0), UDim2.new(0, 25, 0, 0), {
+            TextSize = 14,
+            Font = Enum.Font.GothamSemibold,
+            TextColor = self.Themes[self.SelectedTheme].TextDark
+        })
+        NameLabel.Parent = TabButtonContent
+        
+        -- Tab seçimi
+        local function SelectTab()
+            for _, OtherTab in pairs(Tabs) do
+                Tween(OtherTab.Button, {BackgroundColor3 = self.Themes[self.SelectedTheme].Third}, 0.2)
+                Tween(OtherTab.Button.UIStroke, {Color = self.Themes[self.SelectedTheme].Stroke}, 0.2)
+                Tween(OtherTab.IconLabel, {TextColor3 = self.Themes[self.SelectedTheme].TextDark}, 0.2)
+                Tween(OtherTab.NameLabel, {TextColor3 = self.Themes[self.SelectedTheme].TextDark}, 0.2)
+                OtherTab.Content.Visible = false
+            end
+            
+            Tween(TabButton, {BackgroundColor3 = self.Themes[self.SelectedTheme].Accent}, 0.2)
+            Tween(TabButton.UIStroke, {Color = self.Themes[self.SelectedTheme].Accent}, 0.2)
+            Tween(IconLabel, {TextColor3 = self.Themes[self.SelectedTheme].Text}, 0.2)
+            Tween(NameLabel, {TextColor3 = self.Themes[self.SelectedTheme].Text}, 0.2)
+            TabContent.Visible = true
+        end
+        
+        TabButton.MouseButton1Click:Connect(SelectTab)
+        
+        -- İlk tab'ı seç
+        if #Tabs == 0 then
+            SelectTab()
+        end
+        
+        -- Tab'ı kaydet
+        local TabData = {
+            Button = TabButton,
+            Content = TabContent,
+            IconLabel = IconLabel,
+            NameLabel = NameLabel,
+            Elements = {}
+        }
+        
+        table.insert(Tabs, TabData)
+        
+        -- Element fonksiyonları
+        local TabFunctions = {}
+        
+        function TabFunctions:AddLabel(LabelConfig)
+            LabelConfig = LabelConfig or {}
+            local Text = LabelConfig.Text or "Label"
+            local Centered = LabelConfig.Centered or false
+            
+            local LabelFrame = Create("Frame", {
+                Size = UDim2.new(1, 0, 0, 30),
+                BackgroundTransparency = 1,
+                LayoutOrder = #TabData.Elements + 1,
+                Parent = TabContent
+            })
+            
+            local Label = CreateLabel(Text, UDim2.new(1, 0, 1, 0), UDim2.new(0, 0, 0, 0), {
+                TextSize = 15,
+                Font = Enum.Font.GothamBold,
+                TextColor = self.Themes[self.SelectedTheme].Text,
+                XAlignment = Centered and Enum.TextXAlignment.Center or Enum.TextXAlignment.Left
+            })
+            Label.Parent = LabelFrame
+            
+            table.insert(TabData.Elements, LabelFrame)
+            
+            local LabelFunctions = {}
+            
+            function LabelFunctions:Set(NewText)
+                Label.Text = NewText
+            end
+            
+            function LabelFunctions:Update(Config)
+                if Config.Text then Label.Text = Config.Text end
+                if Config.Color then Label.TextColor3 = Config.Color end
+                if Config.Size then Label.TextSize = Config.Size end
+            end
+            
+            return LabelFunctions
+        end
+        
+        function TabFunctions:AddButton(ButtonConfig)
+            ButtonConfig = ButtonConfig or {}
+            local Name = ButtonConfig.Name or "Button"
+            local Callback = ButtonConfig.Callback or function() end
+            
+            local ButtonFrame = Create("Frame", {
+                Size = UDim2.new(1, 0, 0, 35),
+                BackgroundTransparency = 1,
+                LayoutOrder = #TabData.Elements + 1,
+                Parent = TabContent
+            })
+            
+            local Button = Create("TextButton", {
+                Size = UDim2.new(1, 0, 1, 0),
+                BackgroundColor3 = self.Themes[self.SelectedTheme].Secondary,
+                Text = "",
+                AutoButtonColor = false
+            })
+            
+            AddCorner(Button, 8)
+            AddStroke(Button)
+            
+            local ButtonContent = Create("Frame", {
+                Size = UDim2.new(1, 0, 1, 0),
+                BackgroundTransparency = 1,
+                Parent = Button
+            })
+            
+            AddPadding(ButtonContent, 15)
+            
+            local ButtonLabel = CreateLabel(Name, UDim2.new(1, 0, 1, 0), UDim2.new(0, 0, 0, 0), {
+                TextSize = 14,
+                Font = Enum.Font.GothamSemibold,
+                TextColor = self.Themes[self.SelectedTheme].Text,
+                XAlignment = Enum.TextXAlignment.Center
+            })
+            ButtonLabel.Parent = ButtonContent
+            
+            Button.Parent = ButtonFrame
+            
+            -- Hover efektleri
+            Button.MouseEnter:Connect(function()
+                Tween(Button, {BackgroundColor3 = self.Themes[self.SelectedTheme].Third}, 0.2)
+            end)
+            
+            Button.MouseLeave:Connect(function()
+                Tween(Button, {BackgroundColor3 = self.Themes[self.SelectedTheme].Secondary}, 0.2)
+            end)
+            
+            Button.MouseButton1Down:Connect(function()
+                Tween(Button, {BackgroundColor3 = self.Themes[self.SelectedTheme].Stroke}, 0.1)
+            end)
+            
+            Button.MouseButton1Up:Connect(function()
+                Tween(Button, {BackgroundColor3 = self.Themes[self.SelectedTheme].Third}, 0.1)
+                Callback()
+            end)
+            
+            table.insert(TabData.Elements, ButtonFrame)
+            
+            local ButtonFunctions = {}
+            
+            function ButtonFunctions:Set(NewName)
+                ButtonLabel.Text = NewName
+            end
+            
+            function ButtonFunctions:Callback(NewCallback)
+                Callback = NewCallback
+            end
+            
+            return ButtonFunctions
+        end
+        
+        function TabFunctions:AddToggle(ToggleConfig)
+            ToggleConfig = ToggleConfig or {}
+            local Name = ToggleConfig.Name or "Toggle"
+            local Default = ToggleConfig.Default or false
+            local Callback = ToggleConfig.Callback or function() end
+            local Flag = ToggleConfig.Flag or nil
+            local Save = ToggleConfig.Save or false
+            
+            local Toggle = {
+                Value = Default,
+                Type = "Toggle",
+                Save = Save,
+                _callback = Callback
+            }
+            
+            local ToggleFrame = Create("Frame", {
+                Size = UDim2.new(1, 0, 0, 35),
+                BackgroundTransparency = 1,
+                LayoutOrder = #TabData.Elements + 1,
+                Parent = TabContent
+            })
+            
+            local ToggleBackground = Create("Frame", {
+                Size = UDim2.new(1, 0, 1, 0),
+                BackgroundColor3 = self.Themes[self.SelectedTheme].Secondary,
+                Parent = ToggleFrame
+            })
+            
+            AddCorner(ToggleBackground, 8)
+            AddStroke(ToggleBackground)
+            
+            local ToggleContent = Create("Frame", {
+                Size = UDim2.new(1, 0, 1, 0),
+                BackgroundTransparency = 1,
+                Parent = ToggleBackground
+            })
+            
+            AddPadding(ToggleContent, 15)
+            
+            local ToggleLabel = CreateLabel(Name, UDim2.new(1, -50, 1, 0), UDim2.new(0, 0, 0, 0), {
+                TextSize = 14,
+                Font = Enum.Font.GothamSemibold,
+                TextColor = self.Themes[self.SelectedTheme].Text
+            })
+            ToggleLabel.Parent = ToggleContent
+            
+            local ToggleSwitch = Create("Frame", {
+                Size = UDim2.new(0, 40, 0, 20),
+                Position = UDim2.new(1, -45, 0.5, -10),
+                BackgroundColor3 = self.Themes[self.SelectedTheme].Divider,
+                Parent = ToggleContent
+            })
+            
+            AddCorner(ToggleSwitch, 10)
+            AddStroke(ToggleSwitch)
+            
+            local ToggleCircle = Create("Frame", {
+                Size = UDim2.new(0, 14, 0, 14),
+                Position = UDim2.new(0, 3, 0.5, -7),
+                BackgroundColor3 = self.Themes[self.SelectedTheme].TextDark,
+                Parent = ToggleSwitch
+            })
+            
+            AddCorner(ToggleCircle, 7)
+            
+            local ToggleButton = Create("TextButton", {
+                Size = UDim2.new(1, 0, 1, 0),
+                BackgroundTransparency = 1,
+                Text = "",
+                Parent = ToggleBackground
+            })
+            
+            -- Toggle fonksiyonu
+            local function UpdateToggle()
+                if Toggle.Value then
+                    Tween(ToggleSwitch, {BackgroundColor3 = self.Themes[self.SelectedTheme].Accent}, 0.2)
+                    Tween(ToggleSwitch.UIStroke, {Color = self.Themes[self.SelectedTheme].Accent}, 0.2)
+                    Tween(ToggleCircle, {
+                        BackgroundColor3 = Color3.new(1, 1, 1),
+                        Position = UDim2.new(1, -17, 0.5, -7)
+                    }, 0.2)
+                else
+                    Tween(ToggleSwitch, {BackgroundColor3 = self.Themes[self.SelectedTheme].Divider}, 0.2)
+                    Tween(ToggleSwitch.UIStroke, {Color = self.Themes[self.SelectedTheme].Stroke}, 0.2)
+                    Tween(ToggleCircle, {
+                        BackgroundColor3 = self.Themes[self.SelectedTheme].TextDark,
+                        Position = UDim2.new(0, 3, 0.5, -7)
+                    }, 0.2)
+                end
+                Toggle._callback(Toggle.Value)
+            end
+            
+            ToggleButton.MouseButton1Click:Connect(function()
+                Toggle.Value = not Toggle.Value
+                UpdateToggle()
+                if Flag then
+                    self._Flags[Flag] = Toggle
+                end
+            end)
+            
+            -- Hover efektleri
+            ToggleButton.MouseEnter:Connect(function()
+                Tween(ToggleBackground, {BackgroundColor3 = self.Themes[self.SelectedTheme].Third}, 0.2)
+            end)
+            
+            ToggleButton.MouseLeave:Connect(function()
+                Tween(ToggleBackground, {BackgroundColor3 = self.Themes[self.SelectedTheme].Secondary}, 0.2)
+            end)
+            
+            -- Başlangıç değeri
+            UpdateToggle()
+            
+            table.insert(TabData.Elements, ToggleFrame)
+            
+            local ToggleFunctions = {}
+            
+            function ToggleFunctions:Set(Value)
+                Toggle.Value = Value
+                UpdateToggle()
+            end
+            
+            function ToggleFunctions:Get()
+                return Toggle.Value
+            end
+            
+            function ToggleFunctions:Callback(NewCallback)
+                Toggle._callback = NewCallback
+            end
+            
+            if Flag then
+                self._Flags[Flag] = Toggle
+            end
+            
+            return ToggleFunctions
+        end
+        
+        function TabFunctions:AddSlider(SliderConfig)
+            SliderConfig = SliderConfig or {}
+            local Name = SliderConfig.Name or "Slider"
+            local Min = SliderConfig.Min or 0
+            local Max = SliderConfig.Max or 100
+            local Default = SliderConfig.Default or 50
+            local Increment = SliderConfig.Increment or 1
+            local Callback = SliderConfig.Callback or function() end
+            local Flag = SliderConfig.Flag or nil
+            local Save = SliderConfig.Save or false
+            
+            local Slider = {
+                Value = Default,
+                Type = "Slider",
+                Save = Save,
+                _callback = Callback
+            }
+            
+            local SliderFrame = Create("Frame", {
+                Size = UDim2.new(1, 0, 0, 60),
+                BackgroundTransparency = 1,
+                LayoutOrder = #TabData.Elements + 1,
+                Parent = TabContent
+            })
+            
+            local SliderBackground = Create("Frame", {
+                Size = UDim2.new(1, 0, 1, 0),
+                BackgroundColor3 = self.Themes[self.SelectedTheme].Secondary,
+                Parent = SliderFrame
+            })
+            
+            AddCorner(SliderBackground, 8)
+            AddStroke(SliderBackground)
+            
+            local SliderContent = Create("Frame", {
+                Size = UDim2.new(1, 0, 1, 0),
+                BackgroundTransparency = 1,
+                Parent = SliderBackground
+            })
+            
+            AddPadding(SliderContent, 15)
+            
+            local SliderTop = Create("Frame", {
+                Size = UDim2.new(1, 0, 0, 20),
+                BackgroundTransparency = 1,
+                Parent = SliderContent
+            })
+            
+            local SliderLabel = CreateLabel(Name, UDim2.new(0.5, 0, 1, 0), UDim2.new(0, 0, 0, 0), {
+                TextSize = 14,
+                Font = Enum.Font.GothamSemibold,
+                TextColor = self.Themes[self.SelectedTheme].Text
+            })
+            SliderLabel.Parent = SliderTop
+            
+            local SliderValue = CreateLabel(tostring(Default), UDim2.new(0.5, 0, 1, 0), UDim2.new(0.5, 0, 0, 0), {
+                TextSize = 14,
+                Font = Enum.Font.GothamSemibold,
+                TextColor = self.Themes[self.SelectedTheme].Accent,
+                XAlignment = Enum.TextXAlignment.Right
+            })
+            SliderValue.Parent = SliderTop
+            
+            local SliderTrack = Create("Frame", {
+                Size = UDim2.new(1, 0, 0, 6),
+                Position = UDim2.new(0, 0, 1, -10),
+                BackgroundColor3 = self.Themes[self.SelectedTheme].Divider,
+                Parent = SliderContent
+            })
+            
+            AddCorner(SliderTrack, 3)
+            
+            local SliderFill = Create("Frame", {
+                Size = UDim2.new((Default - Min) / (Max - Min), 0, 1, 0),
+                BackgroundColor3 = self.Themes[self.SelectedTheme].Accent,
+                Parent = SliderTrack
+            })
+            
+            AddCorner(SliderFill, 3)
+            
+            local SliderButton = Create("Frame", {
+                Size = UDim2.new(0, 16, 0, 16),
+                Position = UDim2.new((Default - Min) / (Max - Min), -8, 0.5, -8),
+                BackgroundColor3 = Color3.new(1, 1, 1),
+                Parent = SliderTrack
+            })
+            
+            AddCorner(SliderButton, 8)
+            AddStroke(SliderButton, self.Themes[self.SelectedTheme].Accent, 2)
+            
+            -- Slider fonksiyonu
+            local Dragging = false
+            
+            local function UpdateSlider(Value)
+                Value = math.clamp(math.floor(Value / Increment) * Increment, Min, Max)
+                Slider.Value = Value
+                SliderValue.Text = tostring(Value)
+                
+                local Percent = (Value - Min) / (Max - Min)
+                Tween(SliderFill, {Size = UDim2.new(Percent, 0, 1, 0)}, 0.1)
+                Tween(SliderButton, {Position = UDim2.new(Percent, -8, 0.5, -8)}, 0.1)
+                
+                Slider._callback(Value)
+            end
+            
+            local function Slide(Input)
+                local Percent = math.clamp((Input.Position.X - SliderTrack.AbsolutePosition.X) / SliderTrack.AbsoluteSize.X, 0, 1)
+                UpdateSlider(Min + (Max - Min) * Percent)
+            end
+            
+            SliderButton.InputBegan:Connect(function(Input)
+                if Input.UserInputType == Enum.UserInputType.MouseButton1 then
+                    Dragging = true
+                end
+            end)
+            
+            SliderButton.InputEnded:Connect(function(Input)
+                if Input.UserInputType == Enum.UserInputType.MouseButton1 then
+                    Dragging = false
+                end
+            end)
+            
+            SliderTrack.InputBegan:Connect(function(Input)
+                if Input.UserInputType == Enum.UserInputType.MouseButton1 then
+                    Dragging = true
+                    Slide(Input)
+                end
+            end)
+            
+            UserInputService.InputChanged:Connect(function(Input)
+                if Dragging and Input.UserInputType == Enum.UserInputType.MouseMovement then
+                    Slide(Input)
+                end
+            end)
+            
+            -- Başlangıç değeri
+            UpdateSlider(Default)
+            
+            table.insert(TabData.Elements, SliderFrame)
+            
+            local SliderFunctions = {}
+            
+            function SliderFunctions:Set(Value)
+                UpdateSlider(Value)
+            end
+            
+            function SliderFunctions:Get()
+                return Slider.Value
+            end
+            
+            function SliderFunctions:Callback(NewCallback)
+                Slider._callback = NewCallback
+            end
+            
+            if Flag then
+                self._Flags[Flag] = Slider
+            end
+            
+            return SliderFunctions
+        end
+        
+        function TabFunctions:AddDropdown(DropdownConfig)
+            DropdownConfig = DropdownConfig or {}
+            local Name = DropdownConfig.Name or "Dropdown"
+            local Options = DropdownConfig.Options or {"Option 1", "Option 2", "Option 3"}
+            local Default = DropdownConfig.Default or Options[1]
+            local Callback = DropdownConfig.Callback or function() end
+            local Flag = DropdownConfig.Flag or nil
+            local Save = DropdownConfig.Save or false
+            
+            local Dropdown = {
+                Value = Default,
+                Options = Options,
+                Type = "Dropdown",
+                Save = Save,
+                _callback = Callback
+            }
+            
+            local DropdownFrame = Create("Frame", {
+                Size = UDim2.new(1, 0, 0, 35),
+                BackgroundTransparency = 1,
+                LayoutOrder = #TabData.Elements + 1,
+                Parent = TabContent
+            })
+            
+            local DropdownBackground = Create("Frame", {
+                Size = UDim2.new(1, 0, 1, 0),
+                BackgroundColor3 = self.Themes[self.SelectedTheme].Secondary,
+                ClipsDescendants = true,
+                Parent = DropdownFrame
+            })
+            
+            AddCorner(DropdownBackground, 8)
+            AddStroke(DropdownBackground)
+            
+            local DropdownContent = Create("Frame", {
+                Size = UDim2.new(1, 0, 1, 0),
+                BackgroundTransparency = 1,
+                Parent = DropdownBackground
+            })
+            
+            AddPadding(DropdownContent, 15)
+            
+            local DropdownLabel = CreateLabel(Name, UDim2.new(1, -30, 1, 0), UDim2.new(0, 0, 0, 0), {
+                TextSize = 14,
+                Font = Enum.Font.GothamSemibold,
+                TextColor = self.Themes[self.SelectedTheme].Text
+            })
+            DropdownLabel.Parent = DropdownContent
+            
+            local DropdownArrow = CreateLabel("▼", UDim2.new(0, 20, 1, 0), UDim2.new(1, -20, 0, 0), {
+                TextSize = 12,
+                Font = Enum.Font.GothamBold,
+                TextColor = self.Themes[self.SelectedTheme].TextDark,
+                XAlignment = Enum.TextXAlignment.Right
+            })
+            DropdownArrow.Parent = DropdownContent
+            
+            local DropdownValue = CreateLabel(Default, UDim2.new(1, -50, 1, 0), UDim2.new(0, 0, 0, 0), {
+                TextSize = 14,
+                Font = Enum.Font.Gotham,
+                TextColor = self.Themes[self.SelectedTheme].Accent,
+                XAlignment = Enum.TextXAlignment.Right
+            })
+            DropdownValue.Parent = DropdownContent
+            
+            local OptionsFrame = Create("Frame", {
+                Size = UDim2.new(1, 0, 0, 0),
+                Position = UDim2.new(0, 0, 1, 5),
+                BackgroundColor3 = self.Themes[self.SelectedTheme].Third,
+                Visible = false,
+                Parent = DropdownBackground
+            })
+            
+            AddCorner(OptionsFrame, 6)
+            AddStroke(OptionsFrame)
+            
+            local OptionsList = Create("ScrollingFrame", {
+                Size = UDim2.new(1, 0, 1, 0),
+                BackgroundTransparency = 1,
+                ScrollBarThickness = 4,
+                ScrollBarImageColor3 = self.Themes[self.SelectedTheme].Divider,
+                CanvasSize = UDim2.new(0, 0, 0, 0),
+                Parent = OptionsFrame
+            })
+            
+            local OptionsLayout = Create("UIListLayout", {
+                SortOrder = Enum.SortOrder.LayoutOrder
+            })
+            OptionsLayout.Parent = OptionsList
+            
+            local OptionsPadding = Create("UIPadding", {
+                PaddingTop = UDim.new(0, 5),
+                PaddingBottom = UDim.new(0, 5)
+            })
+            OptionsPadding.Parent = OptionsList
+            
+            -- Seçenekleri oluştur
+            local function CreateOptions()
+                for _, Option in pairs(OptionsList:GetChildren()) do
+                    if Option:IsA("TextButton") then
+                        Option:Destroy()
+                    end
+                end
+                
+                for i, Option in pairs(Dropdown.Options) do
+                    local OptionButton = Create("TextButton", {
+                        Size = UDim2.new(1, -10, 0, 30),
+                        Position = UDim2.new(0, 5, 0, (i-1)*35),
+                        BackgroundColor3 = self.Themes[self.SelectedTheme].Secondary,
+                        Text = "",
+                        AutoButtonColor = false,
+                        Parent = OptionsList
+                    })
+                    
+                    AddCorner(OptionButton, 6)
+                    
+                    local OptionLabel = CreateLabel(Option, UDim2.new(1, -10, 1, 0), UDim2.new(0, 10, 0, 0), {
+                        TextSize = 13,
+                        Font = Enum.Font.Gotham,
+                        TextColor = Option == Dropdown.Value and self.Themes[self.SelectedTheme].Accent or self.Themes[self.SelectedTheme].Text
+                    })
+                    OptionLabel.Parent = OptionButton
+                    
+                    OptionButton.MouseButton1Click:Connect(function()
+                        Dropdown.Value = Option
+                        DropdownValue.Text = Option
+                        Dropdown._callback(Option)
+                        OptionsFrame.Visible = false
+                        Tween(DropdownArrow, {Rotation = 0}, 0.2)
+                    end)
+                    
+                    OptionButton.MouseEnter:Connect(function()
+                        Tween(OptionButton, {BackgroundColor3 = self.Themes[self.SelectedTheme].Third}, 0.2)
+                    end)
+                    
+                    OptionButton.MouseLeave:Connect(function()
+                        Tween(OptionButton, {BackgroundColor3 = self.Themes[self.SelectedTheme].Secondary}, 0.2)
+                    end)
+                end
+                
+                OptionsList.CanvasSize = UDim2.new(0, 0, 0, #Dropdown.Options * 35)
+                OptionsFrame.Size = UDim2.new(1, 0, 0, math.min(#Dropdown.Options * 35 + 10, 200))
+            end
+            
+            CreateOptions()
+            
+            -- Dropdown aç/kapa
+            local Open = false
+            DropdownBackground.MouseButton1Click:Connect(function()
+                Open = not Open
+                OptionsFrame.Visible = Open
+                Tween(DropdownArrow, {Rotation = Open and 180 or 0}, 0.2)
+                Tween(OptionsFrame, {
+                    Size = Open and UDim2.new(1, 0, 0, math.min(#Dropdown.Options * 35 + 10, 200)) or UDim2.new(1, 0, 0, 0)
+                }, 0.2)
+            end)
+            
+            -- Hover efektleri
+            DropdownBackground.MouseEnter:Connect(function()
+                Tween(DropdownBackground, {BackgroundColor3 = self.Themes[self.SelectedTheme].Third}, 0.2)
+            end)
+            
+            DropdownBackground.MouseLeave:Connect(function()
+                Tween(DropdownBackground, {BackgroundColor3 = self.Themes[self.SelectedTheme].Secondary}, 0.2)
+            end)
+            
+            table.insert(TabData.Elements, DropdownFrame)
+            
+            local DropdownFunctions = {}
+            
+            function DropdownFunctions:Set(Value)
+                if table.find(Dropdown.Options, Value) then
+                    Dropdown.Value = Value
+                    DropdownValue.Text = Value
+                    Dropdown._callback(Value)
+                end
+            end
+            
+            function DropdownFunctions:Get()
+                return Dropdown.Value
+            end
+            
+            function DropdownFunctions:Refresh(NewOptions)
+                Dropdown.Options = NewOptions or Dropdown.Options
+                CreateOptions()
+            end
+            
+            function DropdownFunctions:Callback(NewCallback)
+                Dropdown._callback = NewCallback
+            end
+            
+            if Flag then
+                self._Flags[Flag] = Dropdown
+            end
+            
+            return DropdownFunctions
+        end
+        
+        function TabFunctions:AddTextbox(TextboxConfig)
+            TextboxConfig = TextboxConfig or {}
+            local Name = TextboxConfig.Name or "Textbox"
+            local Placeholder = TextboxConfig.Placeholder or "Type here..."
+            local Default = TextboxConfig.Default or ""
+            local Callback = TextboxConfig.Callback or function() end
+            local ClearOnFocus = TextboxConfig.ClearOnFocus or false
+            
+            local TextboxFrame = Create("Frame", {
+                Size = UDim2.new(1, 0, 0, 35),
+                BackgroundTransparency = 1,
+                LayoutOrder = #TabData.Elements + 1,
+                Parent = TabContent
+            })
+            
+            local TextboxBackground = Create("Frame", {
+                Size = UDim2.new(1, 0, 1, 0),
+                BackgroundColor3 = self.Themes[self.SelectedTheme].Secondary,
+                Parent = TextboxFrame
+            })
+            
+            AddCorner(TextboxBackground, 8)
+            AddStroke(TextboxBackground)
+            
+            local TextboxContent = Create("Frame", {
+                Size = UDim2.new(1, 0, 1, 0),
+                BackgroundTransparency = 1,
+                Parent = TextboxBackground
+            })
+            
+            AddPadding(TextboxContent, 15)
+            
+            local TextboxLabel = CreateLabel(Name, UDim2.new(1, -100, 1, 0), UDim2.new(0, 0, 0, 0), {
+                TextSize = 14,
+                Font = Enum.Font.GothamSemibold,
+                TextColor = self.Themes[self.SelectedTheme].Text
+            })
+            TextboxLabel.Parent = TextboxContent
+            
+            local Textbox = Create("TextBox", {
+                Size = UDim2.new(0, 90, 1, 0),
+                Position = UDim2.new(1, -95, 0, 0),
+                BackgroundTransparency = 1,
+                Text = Default,
+                PlaceholderText = Placeholder,
+                TextColor3 = self.Themes[self.SelectedTheme].Accent,
+                PlaceholderColor3 = self.Themes[self.SelectedTheme].TextDark,
+                TextSize = 14,
+                Font = Enum.Font.Gotham,
+                TextXAlignment = Enum.TextXAlignment.Right,
+                ClearTextOnFocus = ClearOnFocus,
+                Parent = TextboxContent
+            })
+            
+            Textbox.FocusLost:Connect(function(EnterPressed)
+                if EnterPressed then
+                    Callback(Textbox.Text)
+                end
+            end)
+            
+            -- Hover efektleri
+            TextboxBackground.MouseEnter:Connect(function()
+                Tween(TextboxBackground, {BackgroundColor3 = self.Themes[self.SelectedTheme].Third}, 0.2)
+            end)
+            
+            TextboxBackground.MouseLeave:Connect(function()
+                Tween(TextboxBackground, {BackgroundColor3 = self.Themes[self.SelectedTheme].Secondary}, 0.2)
+            end)
+            
+            table.insert(TabData.Elements, TextboxFrame)
+            
+            local TextboxFunctions = {}
+            
+            function TextboxFunctions:Set(Value)
+                Textbox.Text = Value
+                Callback(Value)
+            end
+            
+            function TextboxFunctions:Get()
+                return Textbox.Text
+            end
+            
+            function TextboxFunctions:Callback(NewCallback)
+                Callback = NewCallback
+            end
+            
+            return TextboxFunctions
+        end
+        
+        -- Diğer element fonksiyonlarını da ekleyebilirsiniz...
+        
+        return TabFunctions
+    end
+    
+    return WindowFunctions
+end
+
+-- Kütüphane başlatma
+function AyyildizLib:Init()
+    self.LibraryLoaded = true
+    
+    -- Anti-AFK
+    if self.Settings.AntiAFK then
+        local VirtualInputManager = game:GetService("VirtualInputManager")
+        local LastInput = tick()
+        
+        self:AddConnection(RunService.Heartbeat, function()
+            if tick() - LastInput > 60 then
+                VirtualInputManager:SendMouseMoveEvent(100, 100, game:GetService("Workspace"))
+                LastInput = tick()
+            end
+        end)
+    end
+    
+    -- Config yükleme
+    if self.SaveConfig and isfile(self.ConfigFolder .. "/" .. tostring(game.GameId) .. ".json") then
+        pcall(function()
+            local ConfigData = game:GetService("HttpService"):JSONDecode(readfile(self.ConfigFolder .. "/" .. tostring(game.GameId) .. ".json"))
+            for Flag, Value in pairs(ConfigData) do
+                if self._Flags[Flag] then
+                    if self._Flags[Flag].Type == "Toggle" then
+                        self._Flags[Flag]:Set(Value)
+                    elseif self._Flags[Flag].Type == "Slider" then
+                        self._Flags[Flag]:Set(Value)
+                    elseif self._Flags[Flag].Type == "Dropdown" then
+                        self._Flags[Flag]:Set(Value)
+                    end
+                end
+            end
+        end)
+    end
+    
+    -- Hoşgeldin mesajı
+    self:Notify({
+        Title = "Ayyıldız Lib",
+        Message = "Kütüphane başarıyla yüklendi! v" .. self.Version,
+        Type = "Success",
+        Duration = 3
+    })
+end
+
+-- Config kaydetme
+function AyyildizLib:SaveConfiguration(Name)
+    if not self.SaveConfig then return end
+    
+    local ConfigData = {}
+    for Flag, Data in pairs(self._Flags) do
+        if Data.Save then
+            ConfigData[Flag] = Data.Value
+        end
+    end
+    
+    local ConfigJson = game:GetService("HttpService"):JSONEncode(ConfigData)
+    writefile(self.ConfigFolder .. "/" .. (Name or tostring(game.GameId)) .. ".json", ConfigJson)
+    
+    self:Notify({
+        Title = "Yapılandırma",
+        Message = "Ayarlar kaydedildi!",
+        Type = "Success",
+        Duration = 2
+    })
+end
+
+-- Config yükleme
+function AyyildizLib:LoadConfiguration(Name)
+    if not self.SaveConfig then return end
+    
+    local ConfigPath = self.ConfigFolder .. "/" .. (Name or tostring(game.GameId)) .. ".json"
+    if isfile(ConfigPath) then
+        local ConfigData = game:GetService("HttpService"):JSONDecode(readfile(ConfigPath))
+        for Flag, Value in pairs(ConfigData) do
+            if self._Flags[Flag] then
+                if self._Flags[Flag].Type == "Toggle" then
+                    self._Flags[Flag]:Set(Value)
+                elseif self._Flags[Flag].Type == "Slider" then
+                    self._Flags[Flag]:Set(Value)
+                elseif self._Flags[Flag].Type == "Dropdown" then
+                    self._Flags[Flag]:Set(Value)
+                end
+            end
+        end
+        
+        self:Notify({
+            Title = "Yapılandırma",
+            Message = "Ayarlar yüklendi!",
+            Type = "Success",
+            Duration = 2
+        })
+    end
+end
+
+-- Kütüphaneyi temizle
+function AyyildizLib:Destroy()
+    for _, Connection in ipairs(self._Connections) do
+        Connection:Disconnect()
+    end
+    
+    for _, Notification in ipairs(self._Notifications) do
+        pcall(function() Notification:Destroy() end)
+    end
+    
+    AyyildizUI:Destroy()
+    self.LibraryLoaded = false
+end
+
+-- UI'yi gösterme/gizleme
+function AyyildizLib:ToggleUI()
+    AyyildizUI.Enabled = not AyyildizUI.Enabled
+end
+
+function AyyildizLib:ShowUI()
+    AyyildizUI.Enabled = true
+end
+
+function AyyildizLib:HideUI()
+    AyyildizUI.Enabled = false
+end
+
+-- Watermark kontrolü
+function AyyildizLib:ToggleWatermark(Visible)
+    Watermark.Visible = Visible
+    self.Settings.Watermark = Visible
+end
+
+-- Kısayol tuşu
+UserInputService.InputBegan:Connect(function(Input)
+    if Input.KeyCode == Enum.KeyCode.RightShift then
+        AyyildizLib:ToggleUI()
+    end
+end)
+
+-- Kütüphane hazır mesajı
+task.spawn(function()
+    task.wait(1)
+    if AyyildizLib.LibraryLoaded then
+        AyyildizLib:Notify({
+            Title = "Ayyıldız Lib",
+            Message = "Kütüphane hazır! Sağ Shift tuşu ile UI'yi aç/kapa.",
+            Type = "Info",
+            Duration = 5
+        })
+    end
+end)
+
+return AyyildizLib
